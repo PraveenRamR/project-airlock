@@ -101,13 +101,25 @@
     }
 
     async function saveToGitHub() {
+      let password = sessionStorage.getItem('airlock_password');
+      if (!password) {
+        password = prompt('Enter your Airlock password to save to GitHub:');
+        if (!password) return;
+        sessionStorage.setItem('airlock_password', password);
+      }
       setStatus('Saving to GitHub…', 'neutral');
       try {
         const res = await fetch('/api/save', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-airlock-password': password },
           body: JSON.stringify(state)
         });
+        if (res.status === 401) {
+          sessionStorage.removeItem('airlock_password');
+          alert('Wrong Airlock password. Click Save again to retry.');
+          setStatus('Wrong password', 'warn');
+          return;
+        }
         if (res.ok) {
           setStatus('Saved to GitHub ✓', 'ok');
         } else {

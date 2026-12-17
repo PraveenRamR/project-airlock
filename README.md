@@ -29,5 +29,7 @@ In **Project Settings → Environment Variables**, add:
 - `GITHUB_REPO` — e.g. `PraveenRamR/project-airlock`
 - `GITHUB_BRANCH` — `main`
 - `GITHUB_TOKEN` — Fine-grained GitHub Personal Access Token with **Contents: Read and write** on this repo
+- `AIRLOCK_PASSWORD` — Password required by `/api/save`; the site prompts for it before saving. Set this before adding `GITHUB_TOKEN`, otherwise anyone could overwrite `projects.json`.
+- `CRON_SECRET` — *(Recommended)* Random secret; Vercel Cron sends it as a Bearer token to `/api/remind`.
 - `RESEND_API_KEY` — *(Optional)* API key from [resend.com](https://resend.com) for automated email reminders
 - `REMINDER_EMAIL` — *(Optional)* Your email address to receive reminders

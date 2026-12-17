@@ -1,5 +1,11 @@
 // Vercel Cron Serverless Function: checks 30-day Bench items & Active daily check-in
 export default async function handler(req, res) {
+  // Vercel Cron sends Authorization: Bearer $CRON_SECRET when CRON_SECRET is set.
+  const cronSecret = process.env.CRON_SECRET;
+  if (cronSecret && req.headers.authorization !== `Bearer ${cronSecret}`) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
   const resendKey = process.env.RESEND_API_KEY;
   const toEmail = process.env.REMINDER_EMAIL;
   const fromEmail = process.env.FROM_EMAIL || 'Project Airlock <onboarding@resend.dev>';

@@ -1,7 +1,24 @@
 // Vercel Serverless Function: commits updated projects.json to GitHub
+import { timingSafeEqual } from 'node:crypto';
+
+function passwordMatches(provided, expected) {
+  if (!provided || !expected) return false;
+  const a = Buffer.from(String(provided));
+  const b = Buffer.from(String(expected));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const expectedPassword = process.env.AIRLOCK_PASSWORD;
+  if (!expectedPassword) {
+    return res.status(500).json({ error: 'Missing AIRLOCK_PASSWORD environment variable on Vercel.' });
+  }
+  if (!passwordMatches(req.headers['x-airlock-password'], expectedPassword)) {
+    return res.status(401).json({ error: 'Unauthorized: wrong or missing Airlock password.' });
   }
 
   const token = process.env.GITHUB_TOKEN;
