@@ -45,8 +45,18 @@
       "nextStep": "Prototype H3 radius report template for schools, healthcare, and amenities.",
       "status": "icebox",
       "addedAt": "2026-11-12T10:00:00.000Z"
+    },
+    {
+      "id": "ragamix-engine",
+      "name": "RagaMix Engine",
+      "spark": "Audio engine that identifies the raga, separates stems, analyses mix problems, and recommends frequency ranges to cut or enhance for a professional-sounding mix.",
+      "stack": "Python, PyTorch / TensorFlow / Keras, ML audio processing",
+      "source": "While listening to songs he composed, Praveen could not make certain mix/master changes without full mix-and-master awareness, and could not identify the raga in some songs he hears.",
+      "nextStep": "Research existing raga-detection and stem-separation models, and test one on a sample song.",
+      "status": "icebox",
+      "addedAt": "2026-12-17T13:31:45.587923Z"
     }
   ],
   "shipped": [],
-  "updatedAt": "2026-12-17T12:15:50.344Z"
+  "updatedAt": "2026-12-17T13:31:45.587923Z"
 }
