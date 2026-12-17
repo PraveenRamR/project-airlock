@@ -1,0 +1,42 @@
+{
+  "reminderEmail": "",
+  "active": {
+    "id": "gsl-ethicalguard",
+    "name": "Generation Security Lock (GSL) / EthicalGuard",
+    "spark": "3-in-1 open-source AI safety & compliance layer with a zero-dependency Rust MCP deterministic security sidecar, AI regulation enforcement, and PII sanitization.",
+    "stack": "Rust, MCP, Python, Web",
+    "nextStep": "Run end-to-end compliance test suite on the Rust MCP sidecar.",
+    "status": "active",
+    "addedAt": "2026-11-20T10:00:00.000Z",
+    "promotedAt": "2026-12-01T10:00:00.000Z",
+    "checkIns": [
+      {
+        "date": "2026-12-17",
+        "note": "Migrated project tracker to Project Airlock GitHub-backed repo."
+      }
+    ]
+  },
+  "bench": [
+    {
+      "id": "smart-water-dispenser",
+      "name": "Smart 20L Water Can Dispenser",
+      "spark": "IoT edge-enabled dispenser for standard 55mm Indian 20L water cans with TDS/turbidity sensors, 275nm UVC LED sterilization, and a 4-part FDM 3D-printed enclosure.",
+      "stack": "ESP32-WROOM-32E, C++, 3D Printing, IoT",
+      "nextStep": "Finalize 3D-printable enclosure tolerances for the 55mm neck fit.",
+      "status": "bench",
+      "addedAt": "2026-11-15T10:00:00.000Z"
+    },
+    {
+      "id": "nest-sutripuram",
+      "name": "Nest Sutripuram",
+      "spark": "Real-time, data-backed neighborhood analysis platform helping renters and homebuyers evaluate a location before moving in.",
+      "stack": "Geospatial, Knowledge Graphs, Python, Uber H3 / Web App",
+      "nextStep": "Prototype H3 radius report template for schools, healthcare, and amenities.",
+      "status": "bench",
+      "addedAt": "2026-11-12T10:00:00.000Z"
+    }
+  ],
+  "icebox": [],
+  "shipped": [],
+  "updatedAt": "2026-12-17T12:40:00.000Z"
+}

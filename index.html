@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Airlock</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-6 mb-8">
+      <div>
+        <h1 class="text-3xl font-bold tracking-tight text-white">Project Airlock</h1>
+        <p class="text-slate-400 text-sm mt-1">Capture in 60s. One Active side-quest. 30-day Bench reviews. Backed by GitHub.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="syncStatus" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Loading…</span>
+        <button onclick="saveToGitHub()" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition">Save to GitHub</button>
+        <button onclick="exportJSON()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">Export JSON</button>
+      </div>
+    </header>
+
+    <!-- Quick Capture -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-8">
+      <h2 class="text-lg font-semibold mb-4">Quick Capture → Bench</h2>
+      <form id="captureForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <input id="pName" required placeholder="Project Name" class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+        <input id="pStack" placeholder="Core Stack (e.g., Rust, ESP32, Python)" class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+        <input id="pSpark" required placeholder="The Spark (one sentence on the bottleneck or idea)" class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+        <input id="pNext" placeholder="Next Tiny Step (15-min test)" class="md:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+        <div class="md:col-span-2 flex justify-end">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition">Add to Bench</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Active Slot -->
+    <section class="mb-8">
+      <h2 class="text-lg font-semibold mb-3 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Active Slot (Max 1)
+      </h2>
+      <div id="activeSlot" class="bg-slate-900 border border-amber-500/40 rounded-2xl p-6"></div>
+    </section>
+
+    <!-- Bench -->
+    <section class="mb-8">
+      <h2 class="text-lg font-semibold mb-3">Bench (Up Next)</h2>
+      <div id="benchList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- Icebox & Shipped -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <section>
+        <h2 class="text-base font-semibold mb-3 text-sky-300">Icebox</h2>
+        <div id="iceboxList" class="space-y-3"></div>
+      </section>
+      <section>
+        <h2 class="text-base font-semibold mb-3 text-emerald-300">Shipped</h2>
+        <div id="shippedList" class="space-y-3"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'project_airlock_gh_v1';
+    let state = { active: null, bench: [], icebox: [], shipped: [] };
+
+    function setStatus(text, tone = 'neutral') {
+      const el = document.getElementById('syncStatus');
+      el.textContent = text;
+      el.className = 'text-xs px-2.5 py-1 rounded-full border ' + (
+        tone === 'ok' ? 'bg-emerald-950 text-emerald-300 border-emerald-700' :
+        tone === 'warn' ? 'bg-amber-950 text-amber-300 border-amber-700' :
+        'bg-slate-800 text-slate-300 border-slate-700'
+      );
+    }
+
+    async function loadState() {
+      try {
+        const res = await fetch('./projects.json?t=' + Date.now());
+        if (res.ok) {
+          state = await res.json();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          setStatus('Synced from GitHub', 'ok');
+          render();
+          return;
+        }
+      } catch (e) {}
+      const cached = localStorage.getItem(STORAGE_KEY);
+      if (cached) {
+        state = JSON.parse(cached);
+        setStatus('Local cache', 'warn');
+      }
+      render();
+    }
+
+    function persistLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      setStatus('Unsaved changes', 'warn');
+    }
+
+    async function saveToGitHub() {
+      setStatus('Saving to GitHub…', 'neutral');
+      try {
+        const res = await fetch('/api/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        if (res.ok) {
+          setStatus('Saved to GitHub ✓', 'ok');
+        } else {
+          const err = await res.json().catch(() => ({}));
+          alert('GitHub save failed: ' + (err.error || res.statusText));
+          setStatus('Save failed (check env vars)', 'warn');
+        }
+      } catch (e) {
+        alert('Could not reach /api/save. Deploy to Vercel with GITHUB_TOKEN and GITHUB_REPO set.');
+        setStatus('Local only', 'warn');
+      }
+    }
+
+    function daysSince(iso) {
+      return Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function promoteToActive(id) {
+      const idx = state.bench.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      if (state.active) {
+        state.active.status = 'bench';
+        state.bench.push(state.active);
+      }
+      const [proj] = state.bench.splice(idx, 1);
+      proj.status = 'active';
+      proj.promotedAt = new Date().toISOString();
+      proj.checkIns = proj.checkIns || [];
+      state.active = proj;
+      persistLocal();
+      render();
+    }
+
+    function moveProject(from, id, to) {
+      let proj = null;
+      if (from === 'active' && state.active && state.active.id === id) {
+        proj = state.active;
+        state.active = null;
+      } else {
+        const idx = state[from].findIndex(p => p.id === id);
+        if (idx === -1) return;
+        [proj] = state[from].splice(idx, 1);
+      }
+      proj.status = to;
+      if (to === 'bench') proj.addedAt = new Date().toISOString();
+      state[to].push(proj);
+      persistLocal();
+      render();
+    }
+
+    function logCheckIn() {
+      const input = document.getElementById('checkInNote');
+      const note = input.value.trim();
+      if (!note || !state.active) return;
+      state.active.checkIns = state.active.checkIns || [];
+      state.active.checkIns.unshift({
+        date: new Date().toISOString().slice(0, 10),
+        note
+      });
+      input.value = '';
+      persistLocal();
+      render();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'projects.json';
+      a.click();
+    }
+
+    function render() {
+      // Active
+      const activeEl = document.getElementById('activeSlot');
+      if (!state.active) {
+        activeEl.innerHTML = '<p class="text-slate-400 text-sm">No active project. Promote one from the Bench below.</p>';
+      } else {
+        const p = state.active;
+        const logs = (p.checkIns || []).slice(0, 4).map(c =>
+          `<li class="text-xs text-slate-300"><span class="text-slate-500">${c.date}:</span> ${c.note}</li>`
+        ).join('');
+        activeEl.innerHTML = `
+          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div>
+              <h3 class="text-xl font-bold text-white">${p.name}</h3>
+              <p class="text-sm text-slate-300 mt-1">${p.spark}</p>
+              <p class="text-xs text-amber-300 mt-2">Stack: ${p.stack || '—'} · Next: ${p.nextStep || '—'}</p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="moveProject('active', '${p.id}', 'bench')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">Pause → Bench</button>
+              <button onclick="moveProject('active', '${p.id}', 'shipped')" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white">Shipped ✓</button>
+            </div>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-800">
+            <label class="text-xs font-medium text-slate-400 block mb-2">Daily Check-In</label>
+            <div class="flex gap-2">
+              <input id="checkInNote" placeholder="What is the status today?" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-400" />
+              <button onclick="logCheckIn()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs">Log</button>
+            </div>
+            <ul class="mt-3 space-y-1">${logs}</ul>
+          </div>
+        `;
+      }
+
+      // Bench
+      document.getElementById('benchList').innerHTML = (state.bench || []).map(p => {
+        const days = daysSince(p.addedAt);
+        const due = days >= 30;
+        return `
+          <div class="bg-slate-900 border ${due ? 'border-rose-500/60' : 'border-slate-800'} rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-semibold text-white">${p.name}</h3>
+                <span class="text-xs px-2 py-0.5 rounded-full ${due ? 'bg-rose-950 text-rose-300 border border-rose-700' : 'bg-slate-800 text-slate-400'}">${days}d on bench${due ? ' · Review!' : ''}</span>
+              </div>
+              <p class="text-sm text-slate-300 mt-2">${p.spark}</p>
+              <p class="text-xs text-slate-400 mt-2">Stack: ${p.stack || '—'}</p>
+              <p class="text-xs text-emerald-400 mt-1">Next: ${p.nextStep || '—'}</p>
+            </div>
+            <div class="flex gap-2 mt-4">
+              <button onclick="promoteToActive('${p.id}')" class="text-xs px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">Send to Active</button>
+              <button onclick="moveProject('bench', '${p.id}', 'icebox')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">Icebox</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="text-slate-500 text-sm">Bench is empty.</p>';
+
+      // Icebox
+      document.getElementById('iceboxList').innerHTML = (state.icebox || []).map(p => `
+        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex justify-between items-center gap-3">
+          <div>
+            <p class="text-sm font-medium text-white">${p.name}</p>
+            <p class="text-xs text-slate-400">${p.spark}</p>
+          </div>
+          <button onclick="moveProject('icebox', '${p.id}', 'bench')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 shrink-0">→ Bench</button>
+        </div>
+      `).join('') || '<p class="text-slate-500 text-xs">Nothing in the Icebox yet.</p>';
+
+      // Shipped
+      document.getElementById('shippedList').innerHTML = (state.shipped || []).map(p => `
+        <div class="bg-emerald-950/30 border border-emerald-900/60 rounded-xl p-4">
+          <p class="text-sm font-medium text-emerald-200">${p.name}</p>
+          <p class="text-xs text-slate-400 mt-0.5">${p.spark}</p>
+        </div>
+      `).join('') || '<p class="text-slate-500 text-xs">No shipped projects yet.</p>';
+    }
+
+    document.getElementById('captureForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.bench.unshift({
+        id: 'proj-' + Date.now(),
+        name: document.getElementById('pName').value.trim(),
+        stack: document.getElementById('pStack').value.trim(),
+        spark: document.getElementById('pSpark').value.trim(),
+        nextStep: document.getElementById('pNext').value.trim(),
+        status: 'bench',
+        addedAt: new Date().toISOString()
+      });
+      e.target.reset();
+      persistLocal();
+      render();
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
