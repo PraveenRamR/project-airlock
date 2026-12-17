@@ -36,8 +36,8 @@
       "addedAt": "2026-11-15T10:00:00.000Z"
     },
     {
-      "id": "nest-sutripuram",
-      "name": "Nest Sutripuram",
+      "id": "nest-suttrupuram",
+      "name": "Nest Suttrupuram",
       "spark": "Real-time, data-backed neighborhood analysis platform helping renters and homebuyers evaluate a location before moving in.",
       "stack": "Geospatial, Knowledge Graphs, Python, Uber H3 / Web App",
       "nextStep": "Prototype H3 radius report template for schools, healthcare, and amenities.",
